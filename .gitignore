@@ -1,0 +1,15 @@
+# Virtual environment
+.venv/
+
+# Python bytecode and cache
+__pycache__/
+*.pyc
+
+#Enviornment configuration
+.env
+
+# Testing
+.pytest_cache/
+
+# macOS
+.DS_Store
