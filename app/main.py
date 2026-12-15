@@ -1,9 +1,7 @@
 from fastapi import FastAPI, HTTPException
+import psycopg
 from app.config import settings
 from app.database import get_connection
-import psycopg
-
-
 
 
 app = FastAPI(title=settings.app_name)
@@ -26,16 +24,4 @@ def db_health_check():
         raise HTTPException(status_code=503, detail="Database unavailable")
 
     return {"status": "ok", "database": "connected"}
-
-
-
-        
-
-
-            
-
-    
-
-
-
 
