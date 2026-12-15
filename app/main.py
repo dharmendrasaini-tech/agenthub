@@ -2,9 +2,13 @@ from fastapi import FastAPI, HTTPException
 import psycopg
 from app.config import settings
 from app.database import get_connection
+from app.routers.branches import router as branches_router
 
 
 app = FastAPI(title=settings.app_name)
+
+app.include_router(branches_router)
+
 
 
 # Health endpoint
