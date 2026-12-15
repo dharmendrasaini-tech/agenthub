@@ -35,7 +35,7 @@ def test_health_check_db_returns_503_when_database_is_down(monkeypatch):
     def fake_get_connection():
         raise psycopg.OperationalError("simulated: database is down")
 
-    monkeypatch.setattr("app.main.get_connection", fake_get_connection)
+    monkeypatch.setattr("app.routers.health.get_connection", fake_get_connection)
 
     client = TestClient(app)
 
