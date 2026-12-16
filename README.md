@@ -62,6 +62,10 @@ API documentation: http://127.0.0.1:8000/docs
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | Checks whether the application is running |
+| GET | `/health/db` | Checks whether the application can connect to the database. Returns 503 if the database is down |
+| GET | `/branches` | Lists all branch offices, ordered by id |
+| GET | `/branches/{branch_id}` | Gets one branch office by its id. Returns 404 if it does not exist, 422 if the id is not a positive number |
+| POST | `/branches` | Creates a new branch office. Returns 201 with the new branch, 409 if the branch code already exists, 422 if a field is missing or blank |
 
 ## Run Tests
 
