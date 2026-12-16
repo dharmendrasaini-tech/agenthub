@@ -43,4 +43,3 @@ def create_branch(branch_data: BranchCreate):
 
 
 
-
