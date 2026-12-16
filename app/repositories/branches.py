@@ -22,5 +22,15 @@ def get_branch_by_id(branch_id: int):
 
             return branch
 
+
+def insert_branch(branch_data: dict):
+
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            return cur.execute("INSERT INTO branch_offices (branch_code, branch_name) VALUES (%s, %s) RETURNING id, branch_code, branch_name", (branch_data["branch_code"], branch_data["branch_name"])).fetchone()
+
+
+            
+
  
             

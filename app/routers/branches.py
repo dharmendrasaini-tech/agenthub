@@ -1,7 +1,9 @@
 from fastapi import APIRouter, HTTPException, Path
 from app.repositories import branches as branch_repo
-from app.schemas.branch import BranchResponse
+from app.schemas.branch import BranchResponse, BranchCreate
 from typing import Annotated
+import psycopg.errors
+
 
 router = APIRouter(prefix="/branches",tags= ["branches"])
 
@@ -20,6 +22,22 @@ def get_branch(branch_id: Annotated[int, Path(gt=0)]):
         raise HTTPException(status_code=404, detail="Branch not found")
 
     return branch
+
+
+@router.post("", response_model=BranchResponse, status_code=201)
+def create_branch(branch_data: BranchCreate):
+
+    branch_data_dict = branch_data.model_dump()
+
+    try:
+        created_branch = branch_repo.insert_branch(branch_data_dict)
+
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="Branch code already exists.")
+
+    return created_branch
+
+
 
 
 
