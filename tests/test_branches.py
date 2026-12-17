@@ -21,7 +21,7 @@ def test_list_branches(monkeypatch):
 
     response = client.get("/branches")
 
-    #Assert 
+    #Assert
     assert response.status_code == 200
     assert response.json() == expected_response
 
@@ -40,7 +40,6 @@ def test_list_branches_empty(monkeypatch):
     #Assert
     assert response.status_code == 200
     assert response.json() == []
-
 
 
 def test_get_branch(monkeypatch):
@@ -63,7 +62,7 @@ def test_get_branch(monkeypatch):
 
 
 def test_get_branch_invalid_id():
-    #abc cant be converted to int   
+    #abc cant be converted to int
     response = client.get("/branches/abc")
 
     assert response.status_code == 422
@@ -80,7 +79,6 @@ def test_get_branch_non_positive_id():
     assert response.json()["detail"][0]["type"] == "greater_than"
 
 
-
 def test_get_branch_missing(monkeypatch):
 
     branch_id = 999
@@ -90,10 +88,10 @@ def test_get_branch_missing(monkeypatch):
         return None
 
     monkeypatch.setattr(branch_repo, "get_branch_by_id", get_branch_missing_fake)
-   
+
     #Act
     response = client.get(f"/branches/{branch_id}")
-    #Assert 
+    #Assert
     assert response.status_code == 404
 
 
@@ -113,7 +111,6 @@ def test_create_branch(monkeypatch):
 
     assert response.status_code == 201
     assert response.json() == expected_response
-
 
 
 def test_create_branch_missing_branch_code():
@@ -159,7 +156,6 @@ def test_create_branch_blank_branch_code():
     assert response.status_code == 422
     assert response.json()["detail"][0]["type"] == "string_too_short"
 
-    
 
 def test_create_branch_duplicate_branch_code(monkeypatch):
 
@@ -176,21 +172,115 @@ def test_create_branch_duplicate_branch_code(monkeypatch):
     assert response.json()["detail"] == "Branch code already exists."
 
 
+def test_update_branch(monkeypatch):
+
+    #Arrange
+
+    branch_id = 1
+    payload = {"branch_name": "NOIDA"}
+
+    expected_response = {"id": 1, "branch_code": "NOI", "branch_name": "NOIDA"}
+
+    def fake_update_branch(_branch_id: int, _branch_data: dict):
+        return expected_response
+
+    monkeypatch.setattr(branch_repo, "update_branch", fake_update_branch)
+
+    #Act
+
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+
+    assert response.status_code == 200
+    assert response.json() == expected_response
 
 
+def test_update_branch_invalid_id():
+
+    #Arrange
+    branch_id = "abc"
+    payload = {"branch_name": "Jaipur"}
+
+    #Act
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "int_parsing"
 
 
+def test_update_branch_non_positive_id():
+
+    #Arrange
+    branch_id = 0
+    payload = {"branch_name": "Jaipur"}
+
+    #Act
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "greater_than"
 
 
+def test_update_branch_missing_branch_name():
+
+    #Arrange
+    branch_id = 1
+    payload = {}
+
+    #Act
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "missing"
 
 
+def test_update_branch_empty_branch_name():
+
+    #Arrange
+    branch_id = 1
+    payload = {"branch_name": " "}
+
+    #Act
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_too_short"
 
 
+def test_update_branch_with_branch_code():
+
+    #Arrange
+    branch_id = 1
+    payload = {"branch_code": "JPR", "branch_name": "Jaipur"}
+
+    #Act
+    response = client.patch(f"/branches/{branch_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "extra_forbidden"
 
 
+def test_update_branch_missing(monkeypatch):
 
+    #Arrange
+    branch_id = 999
+    payload = {"branch_name": "London"}
 
+    def fake_update_branch(_branch_id: int, _branch_data: dict):
+        return None
 
+    monkeypatch.setattr(branch_repo, "update_branch", fake_update_branch)
 
+    #Act
 
+    response = client.patch(f"/branches/{branch_id}", json=payload)
 
+    #Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Branch not found"}
