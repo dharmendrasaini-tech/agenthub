@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Path
 from app.repositories import branches as branch_repo
-from app.schemas.branch import BranchResponse, BranchCreate
+from app.schemas.branch import BranchResponse, BranchCreate, BranchUpdate
 from typing import Annotated
 import psycopg.errors
 
@@ -38,8 +38,14 @@ def create_branch(branch_data: BranchCreate):
     return created_branch
 
 
+@router.patch("/{branch_id}", response_model=BranchResponse)
+def update_branch(branch_id: Annotated[int, Path(gt=0)], branch_data: BranchUpdate):
 
+    branch_data_dict = branch_data.model_dump()
 
+    updated_branch = branch_repo.update_branch(branch_id, branch_data_dict)
 
+    if updated_branch is None:
+        raise HTTPException(status_code=404, detail="Branch not found")
 
-
+    return updated_branch

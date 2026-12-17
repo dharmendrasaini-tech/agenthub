@@ -30,7 +30,11 @@ def insert_branch(branch_data: dict):
             return cur.execute("INSERT INTO branch_offices (branch_code, branch_name) VALUES (%s, %s) RETURNING id, branch_code, branch_name", (branch_data["branch_code"], branch_data["branch_name"])).fetchone()
 
 
-            
 
- 
-            
+def update_branch(branch_id: int, branch_data: dict):
+
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            update_result = cur.execute("""UPDATE branch_offices SET branch_name = %s WHERE id = %s RETURNING id, branch_code, branch_name""", (branch_data["branch_name"], branch_id)).fetchone()
+
+            return update_result
