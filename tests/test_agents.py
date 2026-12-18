@@ -269,7 +269,6 @@ def test_create_agent_duplicate_agent_id(monkeypatch):
 
     monkeypatch.setattr(agent_repo, "insert_agent", fake_insert_agent)
 
-
     # Act
     response = client.post("/agents", json=payload)
 
@@ -288,10 +287,165 @@ def test_create_agent_branch_office_not_found(monkeypatch):
 
     monkeypatch.setattr(agent_repo, "insert_agent", fake_insert_agent)
 
-
     # Act
     response = client.post("/agents", json=payload)
 
     # Assert
     assert response.status_code == 400
     assert response.json() == {"detail": "Branch office does not exist."}
+
+
+def test_update_agent(monkeypatch):
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {"mobile_number": "9090909090"}
+    expected_updated_agent = {"id": 1, "agent_id": "AG001", "full_name": "Rohit Sen", "mobile_number": "9090909090", "branch_office_id": 2}
+
+    def fake_update_agent(_agent_id: str, _agent_data: dict):
+        return expected_updated_agent
+
+    monkeypatch.setattr(agent_repo, "update_agent", fake_update_agent)
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 200
+    assert response.json() == expected_updated_agent
+
+
+def test_update_agent_empty_body():
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 400
+    assert response.json() == {"detail": "No fields to update."}
+
+
+def test_update_agent_with_agent_id():
+
+    # Arrange
+    agent_id = "AG999"
+    payload = {"agent_id": "AG001", "full_name": "Veer Saini"}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "extra_forbidden"
+
+
+def test_update_agent_full_name_blank():
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {"full_name": " "}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_too_short"
+
+
+def test_update_agent_full_name_null():
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {"full_name": None}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_type"
+
+
+def test_update_agent_mobile_number_invalid_format():
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {"mobile_number": "93454"}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_pattern_mismatch"
+
+
+def test_update_agent_branch_office_id_not_int():
+
+    # Arrange
+    agent_id = "AG001"
+    payload = {"branch_office_id": "abc"}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "int_parsing"
+
+
+def test_update_agent_branch_office_not_found(monkeypatch):
+
+    # Arrange
+    agent_id = "AG999"
+    payload = {"branch_office_id": 99999}
+
+    def fake_update_agent(_agent_id: str, _agent_data: dict):
+        raise psycopg.errors.ForeignKeyViolation()
+
+    monkeypatch.setattr(agent_repo, "update_agent", fake_update_agent)
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Branch office does not exist."
+
+
+def test_update_agent_branch_office_id_zero():
+
+    # Arrange
+    agent_id = "AG999"
+    payload = {"branch_office_id": 0}
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "greater_than"
+
+
+def test_update_agent_agent_not_found(monkeypatch):
+
+    # Arrange
+    agent_id = "AG999"
+    payload = {"full_name": "Rohit Singh"}
+
+    def fake_update_agent(_agent_id: str, _agent_data: dict):
+        return None
+
+    monkeypatch.setattr(agent_repo, "update_agent", fake_update_agent)
+
+    # Act
+    response = client.patch(f"/agents/{agent_id}", json=payload)
+
+    # Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Agent not found"}

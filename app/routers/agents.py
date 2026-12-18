@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Path, HTTPException
-from app.schemas.agent import AgentResponse, AgentCreate
+from app.schemas.agent import AgentResponse, AgentCreate, AgentUpdate
 from app.repositories import agents as agents_repo
 from typing import Annotated
 import psycopg.errors
@@ -41,3 +41,23 @@ def create_agent(agent_data: AgentCreate):
         raise HTTPException(status_code=400, detail="Branch office does not exist.")
 
     return created_agent
+
+
+@router.patch("/{agent_id}", response_model=AgentResponse)
+def update_agent(agent_id: Annotated[str, Path(min_length=1)], agent_data: AgentUpdate):
+
+    agent_data_dict = agent_data.model_dump(exclude_unset=True)
+
+    if not agent_data_dict:
+        raise HTTPException(status_code=400, detail="No fields to update.")
+
+    try:
+        updated_agent = agents_repo.update_agent(agent_id, agent_data_dict)
+
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=400, detail="Branch office does not exist.")
+
+    if updated_agent is None:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    return updated_agent
