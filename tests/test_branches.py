@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from app.repositories import branches as branch_repo
+from app.repositories import agents as agent_repo
 import psycopg
 
 
@@ -284,3 +285,95 @@ def test_update_branch_missing(monkeypatch):
     #Assert
     assert response.status_code == 404
     assert response.json() == {"detail": "Branch not found"}
+
+
+def test_list_agents_by_branch_id(monkeypatch):
+
+    #Arrange
+    branch_id = 9999
+
+    expected_list = [{"id": 50, "agent_id": "AG011", "full_name": "Rohit Sen", "mobile_number": "9090909090", "branch_office_id": 9999}, {"id": 52, "agent_id": "AG012", "full_name": "Rohit Shorya", "mobile_number": "9090900000", "branch_office_id": 9999}]
+
+    def fake_get_branch_by_id(_branch_id: int):
+        return {"id": 9999, "branch_code": "TST", "branch_name": "Test Branch"}
+
+    monkeypatch.setattr(branch_repo, "get_branch_by_id", fake_get_branch_by_id)
+
+    def fake_get_agents_by_branch_id(_branch_id: int):
+        return expected_list
+
+    monkeypatch.setattr(agent_repo, "get_agents_by_branch_id", fake_get_agents_by_branch_id)
+
+    #Act
+    response = client.get(f"/branches/{branch_id}/agents")
+
+    #Assert
+    assert response.status_code == 200
+    assert response.json() == expected_list
+
+
+def test_list_agents_by_branch_id_not_int():
+
+    #Arrange
+    branch_id = "abc"
+
+    #Act
+    response = client.get(f"/branches/{branch_id}/agents")
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "int_parsing"
+
+
+def test_list_agents_by_branch_id_zero():
+
+    #Arrange
+    branch_id = 0
+
+    #Act
+    response = client.get(f"/branches/{branch_id}/agents")
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "greater_than"
+
+
+def test_list_agents_by_branch_id_branch_not_found(monkeypatch):
+
+    #Arrange
+    branch_id = 999
+
+    def fake_get_branch_by_id(_branch_id: int):
+        return None
+
+    monkeypatch.setattr(branch_repo, "get_branch_by_id", fake_get_branch_by_id)
+
+    #Act
+    response = client.get(f"/branches/{branch_id}/agents")
+
+    #Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Branch not found"}
+
+
+def test_list_agents_by_branch_id_no_agents(monkeypatch):
+
+    #Arrange
+    branch_id = 9999
+
+    def fake_get_branch_by_id(_branch_id: int):
+        return {"id": 9999, "branch_code": "TST", "branch_name": "Test Branch"}
+
+    monkeypatch.setattr(branch_repo, "get_branch_by_id", fake_get_branch_by_id)
+
+    def fake_get_agents_by_branch_id(_branch_id: int):
+        return []
+
+    monkeypatch.setattr(agent_repo, "get_agents_by_branch_id", fake_get_agents_by_branch_id)
+
+    #Act
+    response = client.get(f"/branches/{branch_id}/agents")
+
+    #Assert
+    assert response.status_code == 200
+    assert response.json() == []

@@ -36,3 +36,12 @@ def update_agent(agent_id: str, agent_data: dict):
                 """,
                 (agent_data.get("full_name"), agent_data.get("mobile_number"), agent_data.get("branch_office_id"), agent_id),
             ).fetchone()
+
+
+def get_agents_by_branch_id(branch_id: int):
+
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            result = cur.execute("SELECT id, agent_id, full_name, mobile_number, branch_office_id FROM field_agents WHERE branch_office_id = %s ORDER BY id", (branch_id,)).fetchall()
+
+            return result

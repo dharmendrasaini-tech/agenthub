@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Path
-from app.repositories import branches as branch_repo
+from app.repositories import branches as branch_repo, agents as agent_repo
 from app.schemas.branch import BranchResponse, BranchCreate, BranchUpdate
+from app.schemas.agent import AgentResponse
 from typing import Annotated
 import psycopg.errors
 
@@ -49,3 +50,16 @@ def update_branch(branch_id: Annotated[int, Path(gt=0)], branch_data: BranchUpda
         raise HTTPException(status_code=404, detail="Branch not found")
 
     return updated_branch
+
+
+@router.get("/{branch_id}/agents", response_model=list[AgentResponse])
+def list_agents_by_branch_id(branch_id: Annotated[int, Path(gt=0)]):
+
+    branch = branch_repo.get_branch_by_id(branch_id)
+
+    if branch is None:
+        raise HTTPException(status_code=404, detail="Branch not found")
+
+    agents = agent_repo.get_agents_by_branch_id(branch_id)
+
+    return agents
