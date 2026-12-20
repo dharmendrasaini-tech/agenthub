@@ -66,6 +66,16 @@ API documentation: http://127.0.0.1:8000/docs
 | GET | `/branches` | Lists all branch offices, ordered by id |
 | GET | `/branches/{branch_id}` | Gets one branch office by its id. Returns 404 if it does not exist, 422 if the id is not a positive number |
 | POST | `/branches` | Creates a new branch office. Returns 201 with the new branch, 409 if the branch code already exists, 422 if a field is missing or blank |
+| PATCH | `/branches/{branch_id}` | Updates the name of a branch office. The branch code cannot be changed. Returns 404 if the branch does not exist, 422 if the name is missing or blank |
+| GET | `/branches/{branch_id}/agents` | Lists all agents of one branch office. Returns an empty list if the branch has no agents, 404 if the branch does not exist |
+| GET | `/agents` | Lists all agents, ordered by id |
+| GET | `/agents/{agent_id}` | Gets one agent by its agent id. Returns 404 if it does not exist |
+| POST | `/agents` | Creates a new agent. Returns 201 with the new agent, 400 if the branch office does not exist, 409 if the agent id already exists, 422 if a field is missing or invalid |
+| PATCH | `/agents/{agent_id}` | Updates the name, mobile number or branch office of an agent. Only the fields sent are changed. Returns 400 if no fields are sent or the branch office does not exist, 404 if the agent does not exist, 422 if a field is invalid |
+| GET | `/staff` | Lists all staff members, ordered by id |
+| GET | `/staff/{employee_id}` | Gets one staff member by employee id. Returns 404 if it does not exist |
+| POST | `/staff` | Creates a new staff member. The role must be EXECUTIVE or OFFICER. Returns 201 with the new staff member, 409 if the employee id already exists, 422 if a field is missing or invalid |
+| PATCH | `/staff/{employee_id}` | Updates the name or role of a staff member. Only the fields sent are changed. Returns 400 if no fields are sent, 404 if the staff member does not exist, 422 if a field is invalid |
 
 ## Run Tests
 
