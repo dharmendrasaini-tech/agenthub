@@ -198,3 +198,105 @@ def test_create_staff_duplicate_employee_id(monkeypatch):
     #Assert
     assert response.status_code == 409
     assert response.json() == {"detail": "Employee id already exists."}
+
+
+def test_update_staff(monkeypatch):
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"role": "OFFICER"}
+    expected_result = {"id": 999, "employee_id": "EMP999", "full_name": "Surya Sen", "role": "OFFICER"}
+
+    def fake_update_staff(employee_id: str, staff_data: dict):
+        return expected_result
+
+    monkeypatch.setattr(staff_repo, "update_staff", fake_update_staff)
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 200
+    assert response.json() == expected_result
+
+
+def test_update_staff_empty_body():
+    #Arrange
+    employee_id = "EMP999"
+    payload = {}
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 400
+    assert response.json() == {"detail": "No fields to update."}
+
+
+def test_update_staff_full_name_blank():
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"full_name": " "}
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_too_short"
+
+
+def test_update_staff_full_name_not_string():
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"full_name": 123}
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_type"
+
+
+def test_update_staff_role_invalid():
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"role": "MANAGER"}
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "literal_error"
+
+
+def test_update_staff_employee_id_sent():
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"employee_id": "EMP999"}
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "extra_forbidden"
+
+
+def test_update_staff_employee_id_not_found(monkeypatch):
+    #Arrange
+    employee_id = "EMP999"
+    payload = {"role": "OFFICER"}
+
+    def fake_update_staff_employee_id_not_found(employee_id: str, staff_data: dict):
+        return None
+
+    monkeypatch.setattr(staff_repo, "update_staff", fake_update_staff_employee_id_not_found)
+
+    #Act
+    response = client.patch(f"/staff/{employee_id}", json=payload)
+
+    #Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Staff not found"}
