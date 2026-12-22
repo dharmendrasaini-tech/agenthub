@@ -62,3 +62,13 @@ def insert_issue(issue_data: dict):
         with conn.cursor(row_factory=dict_row) as cur:
             return cur.execute(
                 """INSERT INTO issues(field_agent_id, branch_office_id, category, description, registered_by) VALUES (%s, %s, %s, %s, %s) RETURNING id""",(issue_data["field_agent_id"], issue_data["branch_office_id"], issue_data["category"], issue_data["description"], issue_data["registered_by"])).fetchone()
+
+
+def update_assignment(issue_id: int, staff_id: int):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """UPDATE issues
+                   SET assigned_to = %s
+                   WHERE id = %s""",
+                   (staff_id, issue_id))

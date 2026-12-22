@@ -2,7 +2,7 @@ from fastapi import APIRouter, Path, HTTPException
 from app.schemas.issue import IssueAssign, IssueCreate, IssueResolve, IssueResponse
 from typing import Annotated, Literal
 from app.repositories import issues as issue_repo
-from app.exceptions import InvalidReferenceError
+from app.exceptions import InvalidReferenceError, IssueNotFoundError, ActionNotAllowedError
 from app.services import issues as issue_service
 
 
@@ -34,3 +34,19 @@ def create_issue(issue_data: IssueCreate):
 
     except InvalidReferenceError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+
+@router.patch("/{issue_id}/assignment", response_model=IssueResponse)
+def assign_issue(issue_id: Annotated[int, Path(gt=0)], assignment: IssueAssign):
+
+    try:
+        return issue_service.assign_issue(issue_id, assignment.assigned_to)
+
+    except IssueNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except InvalidReferenceError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except ActionNotAllowedError as error:
+        raise HTTPException(status_code=409, detail=str(error))

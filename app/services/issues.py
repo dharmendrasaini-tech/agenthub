@@ -1,4 +1,4 @@
-from app.exceptions import InvalidReferenceError
+from app.exceptions import InvalidReferenceError, IssueNotFoundError, ActionNotAllowedError
 from app.repositories import agents as agent_repo
 from app.repositories import issues as issue_repo
 from app.repositories import staff as staff_repo
@@ -21,3 +21,28 @@ def create_issue(issue_data: dict):
         )
 
     return issue_repo.get_issue_by_id(new_issue["id"])
+
+
+def assign_issue(issue_id: int, employee_id: str):
+    #Does the issue exist
+    issue = issue_repo.get_issue_by_id(issue_id)
+
+    if not issue:
+        raise IssueNotFoundError("Issue not found")
+
+    #Is it already resolved
+    if issue["status"] == "RESOLVED":
+        raise ActionNotAllowedError("Issue is already resolved.")
+
+    #does staff member exists
+    staff_member = staff_repo.get_staff_by_employee_id(employee_id)
+
+    if not staff_member:
+        raise InvalidReferenceError("Staff member does not exist.")
+
+    if issue["assigned_to"] == employee_id:
+        raise ActionNotAllowedError("Issue is already assigned to this staff member.")
+
+    issue_repo.update_assignment(issue_id, staff_member["id"])
+
+    return issue_repo.get_issue_by_id(issue_id)
