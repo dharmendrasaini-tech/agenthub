@@ -26,3 +26,33 @@ def get_issue_by_id(issue_id: int):
                     LEFT JOIN staff AS assignee ON assignee.id = issues.assigned_to
                     LEFT JOIN staff AS resolver ON resolver.id = issues.resolved_by
                     WHERE issues.id = %s""", (issue_id,)).fetchone()
+
+
+
+def get_all_issues(status: str | None=None, assigned_to: str | None=None):
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            return cur.execute(
+                """SELECT issues.id,
+                          field_agents.agent_id,
+                          branch_offices.branch_code,
+                          issues.category,
+                          issues.description,
+                          registrar.employee_id AS registered_by,
+                          issues.registered_at,
+                          issues.status,
+                          assignee.employee_id AS assigned_to,
+                          issues.resolution_notes,
+                          resolver.employee_id AS resolved_by,
+                          issues.resolved_at
+                    FROM issues
+                    JOIN field_agents ON field_agents.id = issues.field_agent_id
+                    JOIN branch_offices ON branch_offices.id = issues.branch_office_id
+                    JOIN staff AS registrar ON registrar.id = issues.registered_by
+                    LEFT JOIN staff AS assignee ON assignee.id = issues.assigned_to
+                    LEFT JOIN staff AS resolver ON resolver.id = issues.resolved_by
+                    WHERE (%s :: text IS NULL OR issues.status = %s)
+                    AND (%s :: text IS NULL OR assignee.employee_id = %s)
+                    ORDER BY issues.id
+                    """,(status,status,assigned_to,assigned_to)
+            ).fetchall()
