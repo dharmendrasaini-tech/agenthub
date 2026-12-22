@@ -28,7 +28,6 @@ def get_issue_by_id(issue_id: int):
                     WHERE issues.id = %s""", (issue_id,)).fetchone()
 
 
-
 def get_all_issues(status: str | None=None, assigned_to: str | None=None):
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
@@ -56,3 +55,10 @@ def get_all_issues(status: str | None=None, assigned_to: str | None=None):
                     ORDER BY issues.id
                     """,(status,status,assigned_to,assigned_to)
             ).fetchall()
+
+
+def insert_issue(issue_data: dict):
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            return cur.execute(
+                """INSERT INTO issues(field_agent_id, branch_office_id, category, description, registered_by) VALUES (%s, %s, %s, %s, %s) RETURNING id""",(issue_data["field_agent_id"], issue_data["branch_office_id"], issue_data["category"], issue_data["description"], issue_data["registered_by"])).fetchone()
