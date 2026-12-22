@@ -4,6 +4,7 @@ from app.routers.branches import router as branches_router
 from app.routers.health import router as health_router
 from app.routers.agents import router as agent_router
 from app.routers.staff import router as staff_router
+from app.routers.issues import router as issue_router
 
 
 
@@ -17,3 +18,5 @@ app.include_router(health_router)
 app.include_router(agent_router)
 
 app.include_router(staff_router)
+
+app.include_router(issue_router)
