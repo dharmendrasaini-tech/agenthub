@@ -12,6 +12,7 @@ V1 — Under development.
 
 - Python 3.14
 - FastAPI
+- PostgreSQL with psycopg
 - Uvicorn
 - Pydantic
 - Pydantic Settings
@@ -76,6 +77,12 @@ API documentation: http://127.0.0.1:8000/docs
 | GET | `/staff/{employee_id}` | Gets one staff member by employee id. Returns 404 if it does not exist |
 | POST | `/staff` | Creates a new staff member. The role must be EXECUTIVE or OFFICER. Returns 201 with the new staff member, 409 if the employee id already exists, 422 if a field is missing or invalid |
 | PATCH | `/staff/{employee_id}` | Updates the name or role of a staff member. Only the fields sent are changed. Returns 400 if no fields are sent, 404 if the staff member does not exist, 422 if a field is invalid |
+| GET | `/issues` | Lists all issues, ordered by id. Can be filtered by `status` and `assigned_to`. Returns 422 if the status is unknown |
+| GET | `/issues/{issue_id}` | Gets one issue by its id. Returns 404 if it does not exist, 422 if the id is not a positive number |
+| POST | `/issues` | Registers a new issue. The branch office is taken from the agent. Returns 201 with the new issue, 400 if the agent or staff member does not exist, 422 if a field is missing or invalid |
+| PATCH | `/issues/{issue_id}/assignment` | Assigns or reassigns an issue to a staff member. Returns 400 if the staff member does not exist, 404 if the issue does not exist, 409 if the issue is resolved or already assigned to this person, 422 if a field is invalid |
+| PATCH | `/issues/{issue_id}/start` | Starts the work on an issue. Returns 404 if the issue does not exist, 409 if it is not registered or nobody is assigned |
+| PATCH | `/issues/{issue_id}/resolve` | Resolves an issue with resolution notes. Returns 404 if the issue does not exist, 409 if it is not in progress, 422 if the notes are blank |
 
 ## Run Tests
 
