@@ -1,0 +1,43 @@
+from app.security import hash_password, verify_password
+
+def test_verify_password_correct():
+    #Arrange
+    password_hash = hash_password("mango123")
+
+    #Act
+    result = verify_password("mango123", password_hash)
+
+    #Assert
+    assert result is True
+
+def test_verify_password_wrong():
+    #Arrange
+    password_hash = hash_password("mango123")
+
+    #Act
+    result = verify_password("apple123", password_hash)
+
+    #Assert
+    assert result is False
+
+
+def test_hash_does_not_contain_password():
+    #Arrange
+    password = "mango123"
+    password_hash = hash_password(password)
+
+    #Act and Assert 
+    assert password not in password_hash
+
+
+def test_same_password_gives_different_hashes():
+    #Arrange
+    password = "apple1234"
+
+
+    passwordhash1 = hash_password(password)
+    passwordhash2 = hash_password(password)
+
+    assert passwordhash1 != passwordhash2
+
+    
