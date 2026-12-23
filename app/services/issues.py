@@ -46,3 +46,24 @@ def assign_issue(issue_id: int, employee_id: str):
     issue_repo.update_assignment(issue_id, staff_member["id"])
 
     return issue_repo.get_issue_by_id(issue_id)
+
+
+def start_issue(issue_id: int):
+
+    #Does the issue exist
+    issue = issue_repo.get_issue_by_id(issue_id)
+
+    if not issue:
+        raise IssueNotFoundError("Issue not found")
+
+    #Is the issue registered
+    if issue["status"] != "REGISTERED":
+        raise ActionNotAllowedError("Only a registered issue can be started.")
+
+    #Is somebody assigned
+    if not issue["assigned_to"]:
+        raise ActionNotAllowedError("Issue is not assigned to anyone.")
+
+    issue_repo.start_issue(issue_id)
+
+    return issue_repo.get_issue_by_id(issue_id)

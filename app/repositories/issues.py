@@ -72,3 +72,13 @@ def update_assignment(issue_id: int, staff_id: int):
                    SET assigned_to = %s
                    WHERE id = %s""",
                    (staff_id, issue_id))
+
+
+def start_issue(issue_id: int):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """UPDATE issues
+                   SET status = 'IN_PROGRESS'
+                   WHERE id = %s AND status = 'REGISTERED'
+                """,(issue_id,))

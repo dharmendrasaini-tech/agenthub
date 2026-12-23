@@ -531,3 +531,140 @@ def test_assign_issue_in_progress(monkeypatch):
     assert response.status_code == 200
     assert response.json()["assigned_to"] == "EMP999"
     assert response.json()["status"] == "IN_PROGRESS"
+
+
+def test_start_issue(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    issue = {
+        "id": 999,
+        "agent_id": "AG999",
+        "branch_code": "TST",
+        "category": "MOBILE_DEVICE",
+        "description": "Screen is broken",
+        "registered_by": "EMP998",
+        "registered_at": "2026-12-15T10:00:00Z",
+        "status": "REGISTERED",
+        "assigned_to": "EMP999",
+        "resolution_notes": None,
+        "resolved_by": None,
+        "resolved_at": None,
+    }
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return issue
+
+    def fake_start_issue(issue_id: int):
+        assert issue_id == 999
+        issue["status"] = "IN_PROGRESS"
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+    monkeypatch.setattr(issue_repo, "start_issue", fake_start_issue)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 200
+    assert response.json()["status"] == "IN_PROGRESS"
+    assert response.json()["assigned_to"] == "EMP999"
+
+
+def test_start_issue_issue_id_not_int():
+
+    #Arrange
+    issue_id = "abc"
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "int_parsing"
+
+
+def test_start_issue_issue_id_zero():
+
+    #Arrange
+    issue_id = 0
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "greater_than"
+
+
+def test_start_issue_issue_not_found(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return None
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Issue not found"}
+
+
+def test_start_issue_issue_already_in_progress(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return {"status": "IN_PROGRESS"}
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Only a registered issue can be started."}
+
+
+def test_start_issue_issue_already_resolved(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return {"status": "RESOLVED"}
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Only a registered issue can be started."}
+
+
+def test_start_issue_issue_nobody_assigned(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return {"status": "REGISTERED", "assigned_to": None}
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/start")
+
+    #Assert
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Issue is not assigned to anyone."}
