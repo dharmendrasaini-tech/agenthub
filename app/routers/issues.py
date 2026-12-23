@@ -63,3 +63,16 @@ def start_issue(issue_id: Annotated[int, Path(gt=0)]):
 
     except ActionNotAllowedError as error:
         raise HTTPException(status_code=409, detail=str(error))
+
+
+@router.patch("/{issue_id}/resolve", response_model=IssueResponse)
+def resolve_issue(issue_id: Annotated[int, Path(gt=0)], resolution_notes: IssueResolve):
+
+    try:
+        return issue_service.resolve_issue(issue_id, resolution_notes.resolution_notes)
+
+    except IssueNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except ActionNotAllowedError as error:
+        raise HTTPException(status_code=409, detail=str(error))

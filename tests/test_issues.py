@@ -668,3 +668,164 @@ def test_start_issue_issue_nobody_assigned(monkeypatch):
     #Assert
     assert response.status_code == 409
     assert response.json() == {"detail": "Issue is not assigned to anyone."}
+
+
+def test_resolve_issue(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    issue = {
+        "id": 999,
+        "agent_id": "AG999",
+        "branch_code": "TST",
+        "category": "MOBILE_DEVICE",
+        "description": "Screen is broken",
+        "registered_by": "EMP998",
+        "registered_at": "2026-12-15T10:00:00Z",
+        "status": "IN_PROGRESS",
+        "assigned_to": "EMP999",
+        "resolution_notes": None,
+        "resolved_by": None,
+        "resolved_at": None,
+    }
+
+    def fake_get_issue_by_id(issue_id: int):
+        return issue
+
+    def fake_resolve_issue(issue_id: int, resolution_notes: str):
+        assert issue_id == 999
+        assert resolution_notes == "Replaced the screen"
+
+        issue["status"] = "RESOLVED"
+        issue["resolution_notes"] = resolution_notes
+        issue["resolved_by"] = "EMP999"
+        issue["resolved_at"] = "2026-12-15T10:00:00Z"
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+    monkeypatch.setattr(issue_repo, "resolve_issue", fake_resolve_issue)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 200
+    assert response.json()["status"] == "RESOLVED"
+    assert response.json()["resolution_notes"] == "Replaced the screen"
+    assert response.json()["resolved_by"] == "EMP999"
+    assert response.json()["resolved_at"] == "2026-12-15T10:00:00Z"
+
+
+def test_resolve_issue_id_not_int():
+
+    #Arrange
+    issue_id = "abc"
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "int_parsing"
+
+
+def test_resolve_issue_id_zero():
+
+    #Arrange
+    issue_id = 0
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "greater_than"
+
+
+def test_resolve_issue_blank_notes():
+
+    #Arrange
+    issue_id = 999
+    payload = {"resolution_notes": " "}
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "string_too_short"
+
+
+def test_resolve_issue_extra_fields():
+
+    #Arrange
+    issue_id = 999
+    payload = {"resolution_notes": "Display changed", "status": "REGISTERED"}
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "extra_forbidden"
+
+
+def test_resolve_issue_issue_not_found(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return None
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Issue not found"}
+
+
+def test_resolve_issue_issue_not_started(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return {"status": "REGISTERED"}
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Only an issue in progress can be resolved."}
+
+
+def test_resolve_issue_issue_already_resolved(monkeypatch):
+
+    #Arrange
+    issue_id = 999
+    payload = {"resolution_notes": "Replaced the screen"}
+
+    def fake_get_issue_by_id(_issue_id: int):
+        return {"status": "RESOLVED"}
+
+    monkeypatch.setattr(issue_repo, "get_issue_by_id", fake_get_issue_by_id)
+
+    #Act
+    response = client.patch(f"/issues/{issue_id}/resolve", json=payload)
+
+    #Assert
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Only an issue in progress can be resolved."}

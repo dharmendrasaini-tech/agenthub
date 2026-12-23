@@ -67,3 +67,18 @@ def start_issue(issue_id: int):
     issue_repo.start_issue(issue_id)
 
     return issue_repo.get_issue_by_id(issue_id)
+
+
+def resolve_issue(issue_id: int, resolution_notes: str):
+
+    issue = issue_repo.get_issue_by_id(issue_id)
+
+    if not issue:
+        raise IssueNotFoundError("Issue not found")
+
+    if issue["status"] != "IN_PROGRESS":
+        raise ActionNotAllowedError("Only an issue in progress can be resolved.")
+
+    issue_repo.resolve_issue(issue_id, resolution_notes)
+
+    return issue_repo.get_issue_by_id(issue_id)

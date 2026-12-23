@@ -82,3 +82,16 @@ def start_issue(issue_id: int):
                    SET status = 'IN_PROGRESS'
                    WHERE id = %s AND status = 'REGISTERED'
                 """,(issue_id,))
+
+
+def resolve_issue(issue_id: int, resolution_notes: str):
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """UPDATE issues
+                   SET status = 'RESOLVED',
+                   resolution_notes = %s,
+                   resolved_by = assigned_to,
+                   resolved_at = CURRENT_TIMESTAMP
+                   WHERE id = %s AND status = 'IN_PROGRESS'
+                   """,(resolution_notes, issue_id))
