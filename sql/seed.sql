@@ -1,4 +1,4 @@
-TRUNCATE TABLE branch_offices, field_agents, staff, issues
+TRUNCATE TABLE branch_offices, field_agents, staff, issues, users
 RESTART IDENTITY;
 
 INSERT INTO branch_offices (branch_code, branch_name)

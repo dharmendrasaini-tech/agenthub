@@ -63,9 +63,16 @@ CREATE TABLE issues(
     CONSTRAINT issues_resolved_after_registered
     CHECK (resolved_at IS NULL OR resolved_at >= registered_at)
 
+);
 
+CREATE TABLE users (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    staff_id INTEGER UNIQUE NOT NULL REFERENCES staff(id),
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('ADMIN', 'OFFICER', 'EXECUTIVE')),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 
-    
 );
 
 
