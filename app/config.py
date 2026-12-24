@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     app_name: str
     app_env: Literal["development", "testing", "production"]
     database_url: str
+    jwt_secret_key: str
 
     model_config = SettingsConfigDict(
         env_file=".env",
