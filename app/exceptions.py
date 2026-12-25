@@ -8,3 +8,7 @@ class IssueNotFoundError(Exception):
 
 class ActionNotAllowedError(Exception):
     """The action is not allowed for the issue."""
+
+
+class InvalidCredentialsError(Exception):
+    """the employee id or password is wrong, or the account is not active"""
