@@ -14,7 +14,7 @@ def get_user_by_employee_id(employee_id: str):
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             return cur.execute(
-                """SELECT staff.employee_id, users.password_hash, users.role, users.is_active
+                """SELECT staff.employee_id, staff.full_name, users.password_hash, users.role, users.is_active
                 FROM users
                 JOIN staff ON staff.id = users.staff_id
                 WHERE staff.employee_id = %s """,(employee_id,)).fetchone()

@@ -4,8 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.exceptions import InvalidCredentialsError
-from app.schemas.auth import TokenResponse
+from app.schemas.auth import TokenResponse, UserResponse
 from app.services import auth as auth_service
+from app.dependencies import get_current_user
+
+
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -24,3 +27,6 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()]):
 
 
 
+@router.get("/me", response_model=UserResponse)
+def get_me(user: Annotated[dict, Depends(get_current_user)]):
+    return user
