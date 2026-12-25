@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from datetime import datetime, timedelta, timezone 
 import jwt
+import pytest
 from app.main import app
 from app.repositories import users as user_repo
 from app.security import hash_password, read_access_token, create_access_token
@@ -230,3 +231,14 @@ def test_get_me_inactive_account(monkeypatch):
     #Assert
     assert response.status_code == 401
     assert response.json() == {"detail": "Please login again"}
+
+
+@pytest.mark.parametrize("path", ["/branches", "/agents", "/staff", "/issues"])
+def test_list_no_token(path):
+
+    # Act
+    response = client.get(path)
+
+    # Assert
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Not authenticated"}

@@ -1,3 +1,4 @@
+import pytest
 from app.main import app
 from fastapi.testclient import TestClient
 from app.repositories import issues as issue_repo
@@ -5,6 +6,8 @@ from app.repositories import agents as agent_repo
 from app.repositories import staff as staff_repo
 
 client = TestClient(app)
+
+pytestmark = pytest.mark.usefixtures("logged_in")
 
 
 def test_get_issue(monkeypatch):

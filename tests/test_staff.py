@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.repositories import staff as staff_repo
@@ -5,6 +6,8 @@ import psycopg.errors
 
 
 client = TestClient(app)
+
+pytestmark = pytest.mark.usefixtures("logged_in")
 
 
 def test_list_staff(monkeypatch):

@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 from app.repositories import agents as agent_repo
 from app.main import app
@@ -5,6 +6,8 @@ import psycopg
 
 
 client = TestClient(app)
+
+pytestmark = pytest.mark.usefixtures("logged_in")
 
 
 def test_list_agents(monkeypatch):
