@@ -1,103 +1,297 @@
 # AgentHub
 
-AgentHub is a backend application to manage Field Agents, Branch Offices and technical issues reported by Field Agents.
+AgentHub is a backend application for managing Field Agents, Branch Offices, staff members, and technical issues reported by Field Agents.
 
-The project aims to replace manual issue tracking with a centralized system.
+It provides a centralized way to register issues, assign responsibility, track progress, and record resolution details.
+
+## Why This Project
+
+I previously worked in a payments bank and saw how technical problems reported by field agents were handled.
+
+It was not always easy to identify who was responsible for an issue or which problems were still pending. I built AgentHub to bring this workflow into one place, with clear issue ownership and status tracking.
+
+## Key Features
+
+- Manage Branch Offices and Field Agents.
+- Manage staff members with OFFICER and EXECUTIVE roles.
+- Register technical issues against Field Agents.
+- Assign and reassign issues to staff members.
+- Track issue status through REGISTERED, IN_PROGRESS, and RESOLVED.
+- Record resolution notes and resolution details.
+- Filter issues by status and assigned staff member.
+- Protect business endpoints with JWT-based authentication.
+- Hash passwords using Argon2.
 
 ## Project Status
 
-V1 is deployed and running online.
+**V1 is deployed and available online.**
 
 ## Live Demo
 
-API documentation: https://agenthub-ihfk.onrender.com/docs
+- **Interactive API documentation:** https://agenthub-ihfk.onrender.com/docs
 
-The app runs on a free server that sleeps when nobody uses it. The first request can take about a minute.
+The application is hosted on Render's free tier and uses Neon for PostgreSQL. The server may spin down after inactivity, so the first request can take approximately a minute to respond.
 
-All business endpoints need a login. Without a token they return 401. The health endpoints are open.
+The health-check endpoints are public. The business endpoints require a valid access token; unauthenticated requests return **401 Unauthorized**.
 
 ## Technology Stack
 
-- Python 3.14
-- FastAPI
-- PostgreSQL with psycopg
-- Uvicorn
-- Pydantic
-- Pydantic Settings
-- Pytest
-- JWT for login tokens
-- Argon2 for password hashing
-- Docker
-- Render (hosting) and Neon (PostgreSQL database)
+| Area | Technology |
+|---|---|
+| Language | Python 3.14 |
+| API framework | FastAPI |
+| Database | PostgreSQL |
+| Database driver | psycopg 3 |
+| Validation | Pydantic |
+| Configuration | Pydantic Settings |
+| Authentication | JWT (PyJWT) |
+| Password hashing | Argon2 |
+| ASGI server | Uvicorn |
+| Testing | Pytest |
+| Containerization | Docker |
+| Hosting | Render |
+| Managed database | Neon |
 
-## Local Setup
+## Application Architecture
 
-Clone the repository:
+The application separates HTTP routing, business operations, data access, and database connectivity.
 
-```bash
-git clone https://github.com/dharmendrasaini-tech/agenthub.git
-cd agenthub
-```
+~~~mermaid
+flowchart TD
+    Client[API Client / Swagger UI] --> API[FastAPI Application]
+    API --> Routers[API Routers]
+    Routers --> Services[Service Layer]
+    Routers --> Repositories[Repository Layer]
+    Services --> Repositories
+    Repositories --> DBModule[Database Connection - psycopg]
+    DBModule --> DB[(PostgreSQL)]
+~~~
 
-Create and activate a virtual environment:
+## Issue Lifecycle
 
-```bash
-python3.14 -m venv .venv
-source .venv/bin/activate
-```
+An issue moves through the following statuses:
 
-Install dependencies:
+~~~mermaid
+stateDiagram-v2
+    [*] --> REGISTERED
+    REGISTERED --> IN_PROGRESS: Assigned and work started
+    IN_PROGRESS --> RESOLVED: Resolution recorded
+    RESOLVED --> [*]
+~~~
 
-```bash
-python -m pip install -r requirements.txt
-```
+## API Endpoints
 
-## Environment Configuration
+All endpoints below are relative to the application base URL. Except for the health-check and authentication endpoints, requests require a bearer access token.
 
-Create a local configuration file:
-
-```bash
-cp .env.example .env
-```
-
-The application uses environment-based configuration for its name and execution environment.
-
-## Run the Application
-
-```bash
-python -m uvicorn app.main:app --reload
-```
-
-API documentation: http://127.0.0.1:8000/docs
-
-## Available Endpoints
+### Health
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/health` | Checks whether the application is running |
-| GET | `/health/db` | Checks whether the application can connect to the database. Returns 503 if the database is down |
-| GET | `/branches` | Lists all branch offices, ordered by id |
-| GET | `/branches/{branch_id}` | Gets one branch office by its id. Returns 404 if it does not exist, 422 if the id is not a positive number |
-| POST | `/branches` | Creates a new branch office. Returns 201 with the new branch, 409 if the branch code already exists, 422 if a field is missing or blank |
-| PATCH | `/branches/{branch_id}` | Updates the name of a branch office. The branch code cannot be changed. Returns 404 if the branch does not exist, 422 if the name is missing or blank |
-| GET | `/branches/{branch_id}/agents` | Lists all agents of one branch office. Returns an empty list if the branch has no agents, 404 if the branch does not exist |
-| GET | `/agents` | Lists all agents, ordered by id |
-| GET | `/agents/{agent_id}` | Gets one agent by its agent id. Returns 404 if it does not exist |
-| POST | `/agents` | Creates a new agent. Returns 201 with the new agent, 400 if the branch office does not exist, 409 if the agent id already exists, 422 if a field is missing or invalid |
-| PATCH | `/agents/{agent_id}` | Updates the name, mobile number or branch office of an agent. Only the fields sent are changed. Returns 400 if no fields are sent or the branch office does not exist, 404 if the agent does not exist, 422 if a field is invalid |
-| GET | `/staff` | Lists all staff members, ordered by id |
-| GET | `/staff/{employee_id}` | Gets one staff member by employee id. Returns 404 if it does not exist |
-| POST | `/staff` | Creates a new staff member. The role must be EXECUTIVE or OFFICER. Returns 201 with the new staff member, 409 if the employee id already exists, 422 if a field is missing or invalid |
-| PATCH | `/staff/{employee_id}` | Updates the name or role of a staff member. Only the fields sent are changed. Returns 400 if no fields are sent, 404 if the staff member does not exist, 422 if a field is invalid |
-| GET | `/issues` | Lists all issues, ordered by id. Can be filtered by `status` and `assigned_to`. Returns 422 if the status is unknown |
-| GET | `/issues/{issue_id}` | Gets one issue by its id. Returns 404 if it does not exist, 422 if the id is not a positive number |
-| POST | `/issues` | Registers a new issue. The branch office is taken from the agent. Returns 201 with the new issue, 400 if the agent or staff member does not exist, 422 if a field is missing or invalid |
-| PATCH | `/issues/{issue_id}/assignment` | Assigns or reassigns an issue to a staff member. Returns 400 if the staff member does not exist, 404 if the issue does not exist, 409 if the issue is resolved or already assigned to this person, 422 if a field is invalid |
-| PATCH | `/issues/{issue_id}/start` | Starts the work on an issue. Returns 404 if the issue does not exist, 409 if it is not registered or nobody is assigned |
-| PATCH | `/issues/{issue_id}/resolve` | Resolves an issue with resolution notes. Returns 404 if the issue does not exist, 409 if it is not in progress, 422 if the notes are blank |
+| GET | /health | Checks whether the application is running. |
+| GET | /health/db | Checks database connectivity; returns 503 if the database is unavailable. |
 
-## Run Tests
+### Authentication
 
-```bash
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /auth/login | Authenticates a staff user and returns a JWT access token. |
+| GET | /auth/me | Returns the currently authenticated user. |
+
+### Branch Offices
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /branches | Lists branch offices, ordered by ID. |
+| GET | /branches/{branch_id} | Retrieves a branch office by ID. |
+| POST | /branches | Creates a branch office. |
+| PATCH | /branches/{branch_id} | Updates a branch office name. The branch code cannot be changed. |
+| GET | /branches/{branch_id}/agents | Lists the agents assigned to a branch office. |
+
+### Field Agents
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /agents | Lists Field Agents, ordered by ID. |
+| GET | /agents/{agent_id} | Retrieves a Field Agent by agent ID. |
+| POST | /agents | Creates a Field Agent. |
+| PATCH | /agents/{agent_id} | Updates an agent's name, mobile number, or branch office. |
+
+### Staff
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /staff | Lists staff members, ordered by ID. |
+| GET | /staff/{employee_id} | Retrieves a staff member by employee ID. |
+| POST | /staff | Creates a staff member. Supported roles are OFFICER and EXECUTIVE. |
+| PATCH | /staff/{employee_id} | Updates a staff member's name or role. |
+
+### Issues
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /issues | Lists issues. Supports optional status and assigned_to filters. |
+| GET | /issues/{issue_id} | Retrieves an issue by ID. |
+| POST | /issues | Registers an issue against a Field Agent. The branch office is derived from the agent. |
+| PATCH | /issues/{issue_id}/assignment | Assigns or reassigns an issue to a staff member. |
+| PATCH | /issues/{issue_id}/start | Moves an assigned issue into the in-progress state. |
+| PATCH | /issues/{issue_id}/resolve | Resolves an in-progress issue and records resolution notes. |
+
+## Database Schema
+
+The database schema is defined in [sql/schema.sql](sql/schema.sql). It creates the following core tables:
+
+- **branch_offices:** branch office records.
+- **field_agents:** Field Agents and their branch-office relationship.
+- **staff:** staff members and their application roles.
+- **issues:** issue details, assignment, status, and resolution information.
+- **users:** login credentials and account status linked to staff members.
+
+The main relationships are:
+
+~~~mermaid
+erDiagram
+    BRANCH_OFFICES ||--o{ FIELD_AGENTS : has
+    FIELD_AGENTS ||--o{ ISSUES : reports
+    STAFF ||--o{ ISSUES : registers
+    STAFF o|--o{ ISSUES : assigned_to
+    STAFF o|--o{ ISSUES : resolves
+    STAFF ||--o| USERS : has_login
+
+    BRANCH_OFFICES {
+        int id PK
+        string branch_code UK
+        string branch_name
+    }
+    FIELD_AGENTS {
+        int id PK
+        string agent_id UK
+        string full_name
+        string mobile_number
+        int branch_office_id FK
+    }
+    STAFF {
+        int id PK
+        string employee_id UK
+        string full_name
+        string role
+    }
+    ISSUES {
+        int id PK
+        int field_agent_id FK
+        int branch_office_id FK
+        int registered_by FK
+        int assigned_to FK
+        int resolved_by FK
+        string status
+        string resolution_notes
+    }
+    USERS {
+        int id PK
+        int staff_id FK
+        string password_hash
+        string role
+        boolean is_active
+    }
+~~~
+
+## Local Setup
+
+### Prerequisites
+
+- Python 3.14
+- PostgreSQL
+- Git
+
+### 1. Clone the repository
+
+~~~bash
+git clone https://github.com/dharmendrasaini-tech/agenthub.git
+cd agenthub
+~~~
+
+### 2. Create and activate a virtual environment
+
+~~~bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+~~~
+
+### 3. Install dependencies
+
+~~~bash
+python -m pip install -r requirements.txt
+~~~
+
+### 4. Create the database
+
+Create a PostgreSQL database for the application, for example:
+
+~~~sql
+CREATE DATABASE agenthub;
+~~~
+
+### 5. Configure environment variables
+
+Create your local environment file:
+
+~~~bash
+cp .env.example .env
+~~~
+
+Update the values in .env for your local environment:
+
+~~~env
+APP_NAME=AgentHub
+APP_ENV=development
+DATABASE_URL=postgresql://agenthub_user:your_password@localhost:5432/agenthub
+JWT_SECRET_KEY=replace_with_a_long_random_secret
+~~~
+
+Use your own PostgreSQL username, password, and database name. Keep .env private and never commit real credentials or secret keys.
+
+### 6. Create the database tables
+
+The application does not create the tables automatically. Apply the SQL schema from the repository:
+
+~~~bash
+psql "postgresql://agenthub_user:your_password@localhost:5432/agenthub" -f sql/schema.sql
+~~~
+
+Replace the connection details with the same values used in your .env file.
+
+### 7. Run the application
+
+~~~bash
+python -m uvicorn app.main:app --reload
+~~~
+
+The API will be available at:
+
+- **API:** http://127.0.0.1:8000
+- **Interactive documentation:** http://127.0.0.1:8000/docs
+
+## Authentication
+
+The login endpoint uses OAuth2 password form fields:
+
+- **username:** staff employee ID
+- **password:** the user's password
+
+Send a POST request to /auth/login. The response contains an access token and its token type.
+
+In Swagger UI:
+
+1. Open /docs.
+2. Execute POST /auth/login with the employee ID and password.
+3. Click **Authorize** and provide the access token as a bearer token if Swagger has not populated it automatically.
+4. Execute the protected endpoints.
+
+A valid user account must already exist in the staff and users tables. The schema file creates tables; it does not create a sample login account.
+
+## Running Tests
+
+Run the test suite from the project root:
+
+~~~bash
 python -m pytest -v
-```
+~~~
