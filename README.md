@@ -20,6 +20,7 @@ It was not always easy to identify who was responsible for an issue or which pro
 - Record resolution notes and resolution details.
 - Filter issues by status and assigned staff member.
 - Protect business endpoints with JWT-based authentication.
+- Allow only ADMIN users to create or update staff. Other users get 403 Forbidden.
 - Hash passwords using Argon2.
 
 ## Project Status
@@ -81,7 +82,7 @@ stateDiagram-v2
 
 ## API Endpoints
 
-All endpoints below are relative to the application base URL. Except for the health-check and authentication endpoints, requests require a bearer access token.
+All endpoints below are relative to the application base URL. Only the health endpoints and POST /auth/login are open. All other endpoints need a bearer access token.
 
 ### Health
 
@@ -122,8 +123,8 @@ All endpoints below are relative to the application base URL. Except for the hea
 |---|---|---|
 | GET | /staff | Lists staff members, ordered by ID. |
 | GET | /staff/{employee_id} | Retrieves a staff member by employee ID. |
-| POST | /staff | Creates a staff member. Supported roles are OFFICER and EXECUTIVE. |
-| PATCH | /staff/{employee_id} | Updates a staff member's name or role. |
+| POST | /staff | Creates a staff member (ADMIN only). Supported roles are OFFICER and EXECUTIVE. |
+| PATCH | /staff/{employee_id} | Updates a staff member's name or role (ADMIN only). |
 
 ### Issues
 
@@ -151,6 +152,7 @@ The main relationships are:
 ~~~mermaid
 erDiagram
     BRANCH_OFFICES ||--o{ FIELD_AGENTS : has
+    BRANCH_OFFICES ||--o{ ISSUES : has
     FIELD_AGENTS ||--o{ ISSUES : reports
     STAFF ||--o{ ISSUES : registers
     STAFF o|--o{ ISSUES : assigned_to
@@ -259,7 +261,23 @@ psql "postgresql://agenthub_user:your_password@localhost:5432/agenthub" -f sql/s
 
 Replace the connection details with the same values used in your .env file.
 
-### 7. Run the application
+### 7. Load the demo data and create a login account
+
+Load the demo data. Use this only on an empty database, because it deletes existing rows:
+
+~~~bash
+psql "postgresql://agenthub_user:your_password@localhost:5432/agenthub" -f sql/seed.sql
+~~~
+
+Create the first login account, for example for employee ID EMP001 with the role ADMIN:
+
+~~~bash
+python -m scripts.create_user
+~~~
+
+The script asks for the employee ID, the role and a password with at least 8 characters.
+
+### 8. Run the application
 
 ~~~bash
 python -m uvicorn app.main:app --reload
@@ -281,12 +299,11 @@ Send a POST request to /auth/login. The response contains an access token and it
 
 In Swagger UI:
 
-1. Open /docs.
-2. Execute POST /auth/login with the employee ID and password.
-3. Click **Authorize** and provide the access token as a bearer token if Swagger has not populated it automatically.
-4. Execute the protected endpoints.
+1. Open /docs and click **Authorize**.
+2. Enter the employee ID as username, and the password. Leave the other fields empty.
+3. Swagger gets the token and sends it with each request.
 
-A valid user account must already exist in the staff and users tables. The schema file creates tables; it does not create a sample login account.
+A token is valid for 60 minutes. Accounts are created with the script from step 7 of the local setup.
 
 ## Running Tests
 
