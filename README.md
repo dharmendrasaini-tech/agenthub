@@ -1,12 +1,20 @@
 # AgentHub
 
-AgentHub is a backend application being developed to manage Field Agents, Branch Offices and technical issues reported by Field Agents.
+AgentHub is a backend application to manage Field Agents, Branch Offices and technical issues reported by Field Agents.
 
 The project aims to replace manual issue tracking with a centralized system.
 
 ## Project Status
 
-V1 — Under development.
+V1 is deployed and running online.
+
+## Live Demo
+
+API documentation: https://agenthub-ihfk.onrender.com/docs
+
+The app runs on a free server that sleeps when nobody uses it. The first request can take about a minute.
+
+All business endpoints need a login. Without a token they return 401. The health endpoints are open.
 
 ## Technology Stack
 
@@ -17,6 +25,10 @@ V1 — Under development.
 - Pydantic
 - Pydantic Settings
 - Pytest
+- JWT for login tokens
+- Argon2 for password hashing
+- Docker
+- Render (hosting) and Neon (PostgreSQL database)
 
 ## Local Setup
 
