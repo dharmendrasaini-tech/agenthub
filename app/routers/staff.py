@@ -1,7 +1,8 @@
 from app.repositories import staff as staff_repo
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from app.schemas.staff import StaffCreate, StaffResponse, StaffUpdate
 import psycopg.errors
+from app.dependencies import require_admin
 
 
 router = APIRouter(prefix="/staff", tags=["Staff"])
@@ -24,7 +25,7 @@ def get_staff(employee_id: str):
     return staff
 
 
-@router.post("", status_code=201, response_model=StaffResponse)
+@router.post("", status_code=201, response_model=StaffResponse, dependencies=[Depends(require_admin)])
 def create_staff(staff_data: StaffCreate):
 
     staff_data_dict = staff_data.model_dump()
@@ -38,7 +39,7 @@ def create_staff(staff_data: StaffCreate):
     return created_staff
 
 
-@router.patch("/{employee_id}", response_model=StaffResponse)
+@router.patch("/{employee_id}", response_model=StaffResponse, dependencies=[Depends(require_admin)])
 def update_staff(employee_id: str, staff_data: StaffUpdate):
 
     staff_data_dict = staff_data.model_dump(exclude_unset=True)
@@ -52,3 +53,6 @@ def update_staff(employee_id: str, staff_data: StaffUpdate):
         raise HTTPException(status_code=404, detail="Staff not found")
 
     return updated_staff
+
+
+

@@ -242,3 +242,68 @@ def test_list_no_token(path):
     # Assert
     assert response.status_code == 401
     assert response.json() == {"detail": "Not authenticated"}
+
+
+@pytest.mark.parametrize("role", ["OFFICER", "EXECUTIVE"])
+def test_create_staff_not_admin(monkeypatch, role):
+
+    #Arrange
+    fake_user = {
+        "employee_id": "EMP999",
+        "full_name": "Ron Harris",
+        "role": role,
+        "is_active": True,
+    }
+
+    def fake_get_user(_employee_id: str):
+        return fake_user
+
+    monkeypatch.setattr(user_repo, "get_user_by_employee_id", fake_get_user)
+    token = create_access_token("EMP999")
+
+    #ACT
+    response = client.post("/staff", json={}, headers={"Authorization": f"Bearer {token}"})
+
+    #Assert
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Only an admin can do this"}
+
+
+@pytest.mark.parametrize("role", ["OFFICER", "EXECUTIVE"])
+def test_update_staff_not_admin(monkeypatch, role):
+
+    employee_id = "EMP999"
+
+    #Arrange
+    fake_user = {
+        "employee_id": "EMP999",
+        "full_name": "Ron Harris",
+        "role": role,
+        "is_active": True,
+    }
+
+    def fake_get_user(_employee_id: str):
+        return fake_user
+
+    monkeypatch.setattr(user_repo, "get_user_by_employee_id", fake_get_user)
+    token = create_access_token("EMP999")
+
+    #ACT
+    response = client.patch(f"/staff/{employee_id}", json={}, headers={"Authorization": f"Bearer {token}"})
+
+    #Assert
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Only an admin can do this"} 
+
+
+
+def test_change_staff_no_token():
+
+
+    create_response = client.post("/staff", json={})
+    update_response = client.patch("/staff/EMP999", json={})
+
+
+    #Assert
+    assert create_response.status_code == 401
+    assert update_response.status_code == 401

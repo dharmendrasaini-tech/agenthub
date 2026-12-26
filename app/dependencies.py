@@ -30,3 +30,15 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
 
     return user
 
+
+def require_admin(user: Annotated[dict, Depends(get_current_user)]):
+
+
+    if not user["role"] == "ADMIN":
+        raise HTTPException(status_code=403, detail="Only an admin can do this")
+
+    return user
+
+
+
+
